@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Phasor — Spatial Intelligence
+
+**AI Decision Engine for Commercial Buildings.**
+
+Phasor is an interactive 3D investor demo that visualizes how AI transforms commercial building management — turning raw sensor data into actionable decisions, real-time savings, and predictive intelligence.
+
+## Demo (8 Acts · ~2:40 min)
+
+| Act | Duration | What You See |
+|-----|----------|-------------|
+| 1 | 15s | Building wakes up — AI scan reveals live telemetry |
+| 2 | 20s | AI detects a problem on Floor 11 (HVAC waste) |
+| 3 | 25s | AI explains its reasoning chain with confidence |
+| 4 | 15s | Time-flip: TODAY → TOMORROW prediction mode |
+| 5 | 20s | Simulation — occupancy sliders + building heatmap |
+| 6 | 20s | Portfolio zoom-out — Building 14 dramatic reveal |
+| 7 | 30s | Magic moment: "Why is electricity high?" — AI answers |
+| 8 | 15s | Vision ending: "10,000 Buildings, One Intelligence" |
+
+Click **Play Investor Demo** in the bottom bar after the scan completes.
+
+## Stack
+
+- **Next.js 16** (App Router, Turbopack)
+- **React 19** + **Three.js / R3F / Drei** — real-time 3D building model
+- **Framer Motion** — cinematic UI animations
+- **Zustand** — state management
+- **Tailwind CSS 4** — styling
+- **Custom GLSL shaders** — floor glow, volumetric effects
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The building loads automatically and the AI scan begins.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> **Note for WSL on Windows:** Run from the correctly-cased path — use `/mnt/c/Users/...` (capital `U`), not `/mnt/c/users/...`. A casing mismatch causes a Next.js prerender invariant.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Build
 
-## Learn More
+```bash
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Output in `.next/` — ready for deployment (Vercel, Docker, or any Node host).
