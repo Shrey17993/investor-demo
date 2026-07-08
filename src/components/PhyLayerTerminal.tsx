@@ -44,7 +44,7 @@ function GridCanvas() {
     if (!c) return;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    let raf = 0;
+    let raf: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       for (let i = 0; i < N; i++) data.current[i] = NextAmplitude();
       drawGrid(ctx, c.width, c.height, data.current);
@@ -64,7 +64,7 @@ function DopplerGraph() {
     if (!c) return;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    let raf = 0;
+    let raf: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       pts.current.push(40 + Math.random() * 20);
       pts.current.shift();
@@ -98,18 +98,18 @@ function DopplerGraph() {
 }
 
 export function PhyLayerTerminal() {
-  const phyLayerActive = useTelemetryStore(s => s.phyLayerActive);
+  const phyLayerVisible = useTelemetryStore(s => s.phyLayerVisible);
   const togglePhyLayer = useTelemetryStore(s => s.togglePhyLayer);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (window as any).posthog) {
-      (window as any).posthog.capture('phy_layer_toggled', { visible: phyLayerActive });
+      (window as any).posthog.capture('phy_layer_toggled', { visible: phyLayerVisible });
     }
-  }, [phyLayerActive]);
+  }, [phyLayerVisible]);
 
   return (
     <AnimatePresence>
-      {phyLayerActive && (
+      {phyLayerVisible && (
         <>
           <motion.div
             className="fixed inset-0 z-[70]"

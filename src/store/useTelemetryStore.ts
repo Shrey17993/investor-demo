@@ -180,6 +180,10 @@ interface TelemetryState {
   // ── Stress Test ──
   massExitActive: boolean;
   co2SpikeActive: boolean;
+  stressMode: 'mass-exit' | 'co2' | null;
+  toggleStressTest: () => void;
+  fireMassExit: () => void;
+  fireHighCO2: () => void;
   triggerMassExit: () => void;
   triggerCO2Spike: () => void;
   resetStressTest: () => void;
@@ -776,11 +780,27 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
   // ── Stress Test ──
   massExitActive: false,
   co2SpikeActive: false,
+  stressMode: null,
+
+  toggleStressTest: () => {
+    const state = get();
+    if (state.stressMode === 'mass-exit') {
+      state.resetStressTest();
+    } else if (state.stressMode === 'co2') {
+      state.resetStressTest();
+    } else {
+      state.triggerMassExit();
+    }
+  },
+
+  fireMassExit: () => { get().triggerMassExit(); },
+
+  fireHighCO2: () => { get().triggerCO2Spike(); },
 
   triggerMassExit: () => {
     const state = get();
     if (state.massExitActive) return;
-    set({ massExitActive: true });
+    set({ massExitActive: true, stressMode: 'mass-exit' });
     // Redirect all occupants to ground floor exits
     const exitPoints: [number, number, number][] = [
       [12, 0.1, 10], [-12, 0.1, 10], [12, 0.1, -10], [-12, 0.1, -10],
@@ -809,7 +829,7 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
   triggerCO2Spike: () => {
     const state = get();
     if (state.co2SpikeActive) return;
-    set({ co2SpikeActive: true });
+    set({ co2SpikeActive: true, stressMode: 'co2' });
     state.setRoomGlow('conf-11-B', 'alert');
     state.flyTo([8, 11 * FLOOR_HEIGHT + 6, 4], [8, 11 * FLOOR_HEIGHT, 0]);
     state.setHighlightFloor(11);
@@ -830,6 +850,7 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
     set({
       massExitActive: false,
       co2SpikeActive: false,
+      stressMode: null,
       highlightFloor: null,
       dimBuilding: false,
       selectedRoom: null,

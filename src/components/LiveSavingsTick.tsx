@@ -10,7 +10,7 @@ function formatCurrency(n: number): string {
 
 function AnimatedValue({ value }: { value: number }) {
   const [display, setDisplay] = useState(0);
-  const raf = useRef<number>();
+  const raf = useRef<number>(0);
 
   useEffect(() => {
     const start = display;
@@ -33,7 +33,7 @@ function AnimatedValue({ value }: { value: number }) {
 export function LiveSavingsTick() {
   const liveSavingsTotal = useTelemetryStore(s => s.liveSavingsTotal);
   const [hovered, setHovered] = useState(false);
-  const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const tickValue = liveSavingsTotal - 401300;
 
