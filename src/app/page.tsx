@@ -17,6 +17,12 @@ import { PredictionSequence } from "../components/PredictionSequence";
 import { VisionEnding } from "../components/VisionEnding";
 import { PortfolioView } from "../components/PortfolioView";
 import { DemoOverlay } from "../components/DemoOverlay";
+import { DemoCTA } from "../components/DemoCTA";
+import { MobileFallback } from "../components/MobileFallback";
+import { LiveSavingsTick } from "../components/LiveSavingsTick";
+import { PrivacyShield } from "../components/PrivacyShield";
+import { StressTestControls } from "../components/StressTestControls";
+import { PhyLayerTerminal } from "../components/PhyLayerTerminal";
 import { useTelemetryStore } from "../store/useTelemetryStore";
 import { useDemoSequence } from "../hooks/useDemoSequence";
 import { FLOORS_COUNT, FLOOR_HEIGHT_CONST } from "../store/useTelemetryStore";
@@ -105,7 +111,7 @@ export default function Home() {
   const demoActive = useTelemetryStore(s => s.demoActive);
 
   return (
-    <main className="w-screen h-screen relative bg-[#08090a] overflow-hidden">
+    <MobileFallback><main className="w-screen h-screen relative bg-[#08090a] overflow-hidden">
       <AIScanOverlay />
       <OptimizationSequence />
       <DiscoverySequence />
@@ -115,6 +121,12 @@ export default function Home() {
       <HUD />
       <PortfolioView />
       <DemoOverlay />
+
+      {buildingOnline && !demoActive && <DemoCTA />}
+      {buildingOnline && <LiveSavingsTick />}
+      {buildingOnline && <StressTestControls />}
+      <PrivacyShield />
+      <PhyLayerTerminal />
 
       <SceneErrorBoundary><Canvas
         style={{ position: 'absolute', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 0 }}
@@ -154,6 +166,6 @@ export default function Home() {
         <CameraController />
         <OverdriveEffects />
       </Canvas></SceneErrorBoundary>
-    </main>
+    </main></MobileFallback>
   );
 }

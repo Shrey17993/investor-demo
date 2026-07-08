@@ -24,7 +24,8 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 export function ReasoningAnimation() {
-  const { demoAct, demoPhase } = useTelemetryStore();
+  const demoAct = useTelemetryStore(s => s.demoAct);
+  const demoPhase = useTelemetryStore(s => s.demoPhase);
   const [visible, setVisible] = useState(false);
   const [activeStep, setActiveStep] = useState(-1);
   const [completed, setCompleted] = useState(false);

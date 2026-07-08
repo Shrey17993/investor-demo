@@ -13,7 +13,8 @@ const DISCOVERY_NODES = [
 ];
 
 export function DiscoverySequence() {
-  const { demoAct, demoPhase } = useTelemetryStore();
+  const demoAct = useTelemetryStore(s => s.demoAct);
+  const demoPhase = useTelemetryStore(s => s.demoPhase);
   const [visible, setVisible] = useState(false);
   const [revealIndex, setRevealIndex] = useState(-1);
 
@@ -131,7 +132,7 @@ export function DiscoverySequence() {
               <div className="p-4"
                 style={{
                   background: 'rgba(11, 12, 14, 0.6)',
-                  backdropFilter: 'blur(40px)',
+                  backdropFilter: 'blur(20px)',
                   border: '1px solid rgba(239, 68, 68, 0.2)',
                   borderRadius: '8px',
                 }}

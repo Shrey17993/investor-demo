@@ -5,22 +5,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTelemetryStore } from '@/store/useTelemetryStore';
 
 const PHASOR_SCAN_STREAMS = [
-  { label: 'Initializing Spatial Intelligence...', icon: '◆', duration: 0, section: 'init' },
-  { label: 'Connecting to Building Systems...', icon: '◈', duration: 400, section: 'sys' },
-  { label: '✓ HVAC', icon: '', duration: 700, section: 'sysok', indent: true },
-  { label: '✓ Lighting', icon: '', duration: 850, section: 'sysok', indent: true },
-  { label: '✓ Security', icon: '', duration: 1000, section: 'sysok', indent: true },
-  { label: '✓ Access Control', icon: '', duration: 1150, section: 'sysok', indent: true },
-  { label: '✓ Energy', icon: '', duration: 1300, section: 'sysok', indent: true },
-  { label: '✓ Elevators', icon: '', duration: 1450, section: 'sysok', indent: true },
-  { label: '✓ Environmental Sensors', icon: '', duration: 1600, section: 'sysok', indent: true },
-  { label: 'Scanning Occupancy...', icon: '◈', duration: 1900, section: 'scan' },
-  { label: 'Analyzing 12 Floors...', icon: '◈', duration: 2200, section: 'scan' },
-  { label: 'Comparing Last 30 Days...', icon: '◈', duration: 2600, section: 'scan' },
-  { label: 'Learning Building Behavior...', icon: '◈', duration: 3000, section: 'scan' },
-  { label: 'Running Optimization Models...', icon: '◈', duration: 3400, section: 'scan' },
-  { label: 'Reasoning...', icon: '◆', duration: 3800, section: 'reason' },
-  { label: '✓ 8 Critical Opportunities Found', icon: '✦', duration: 4400, section: 'found', highlight: true },
+  { label: 'PARSING PHYSICAL LAYER MESH...', icon: '◆', duration: 0, section: 'init' },
+  { label: 'ESTABLISHING EDGE NODE LINK...', icon: '◆', duration: 250, section: 'init' },
+  { label: 'CONNECTING TO BUILDING SYSTEMS...', icon: '◈', duration: 500, section: 'sys' },
+  { label: '  ✓ HVAC — AHU-7 through AHU-22', icon: '', duration: 750, section: 'sysok', indent: true },
+  { label: '  ✓ Lighting — Zones A through G', icon: '', duration: 900, section: 'sysok', indent: true },
+  { label: '  ✓ Security — 84 Access Points', icon: '', duration: 1050, section: 'sysok', indent: true },
+  { label: '  ✓ Access Control — Floors B1-RF', icon: '', duration: 1200, section: 'sysok', indent: true },
+  { label: '  ✓ Energy — Main + Sub 3/6/9/12', icon: '', duration: 1350, section: 'sysok', indent: true },
+  { label: '  ✓ Elevators — 4 Shafts Online', icon: '', duration: 1500, section: 'sysok', indent: true },
+  { label: '  ✓ Environmental — 28 Sensor Nodes', icon: '', duration: 1650, section: 'sysok', indent: true },
+  { label: 'SCANNING OCCUPANCY...', icon: '◈', duration: 1900, section: 'scan' },
+  { label: '  FLOOR 09 — 42% Capacity', icon: '', duration: 2100, section: 'scan', indent: true },
+  { label: '  FLOOR 11 — 12% Capacity', icon: '', duration: 2300, section: 'scan', indent: true },
+  { label: '  FLOOR 02 — 86% Capacity', icon: '', duration: 2500, section: 'scan', indent: true },
+  { label: 'ANALYZING 30-DAY HISTORICAL PATTERNS...', icon: '◈', duration: 2700, section: 'scan' },
+  { label: 'APPLYING BEHAVIORAL LEARNING MODEL...', icon: '◈', duration: 3100, section: 'scan' },
+  { label: 'RUNNING OPTIMIZATION PREDICTORS...', icon: '◈', duration: 3500, section: 'scan' },
+  { label: 'REASONING...', icon: '◆', duration: 3900, section: 'reason' },
+  { label: '✓ 8 Critical Opportunities Found — ₹4,01,300/DAY', icon: '✦', duration: 4500, section: 'found', highlight: true },
 ];
 
 const ILLUMINATION_FLOORS = [
@@ -29,11 +32,11 @@ const ILLUMINATION_FLOORS = [
 ];
 
 export function AIScanOverlay() {
-  const {
-    onboardingPhase, startAIScan,
-    illuminatedFloors, scanningProgress,
-    aiScanPhase,
-  } = useTelemetryStore();
+  const onboardingPhase = useTelemetryStore(s => s.onboardingPhase);
+  const startAIScan = useTelemetryStore(s => s.startAIScan);
+  const illuminatedFloors = useTelemetryStore(s => s.illuminatedFloors);
+  const scanningProgress = useTelemetryStore(s => s.scanningProgress);
+  const aiScanPhase = useTelemetryStore(s => s.aiScanPhase);
 
   const [visibleStreams, setVisibleStreams] = useState<string[]>([]);
   const [showSavings, setShowSavings] = useState(false);
@@ -130,15 +133,16 @@ export function AIScanOverlay() {
               className="flex items-center gap-3"
               animate={{ opacity: onboardingPhase === 'activating' ? 0.2 : 1 }}
               transition={{ duration: 0.5 }}
+              style={{
+                padding: '10px 16px',
+                background: 'rgba(0, 255, 102, 0.02)',
+                border: '1px solid rgba(0, 255, 102, 0.06)',
+                borderRadius: '6px',
+              }}
             >
-              <div className="flex items-center justify-center"
-                style={{ border: '1px solid rgba(0,255,102,0.15)', borderRadius: '4px', padding: '6px 10px' }}
-              >
-                <span style={{ color: '#00ff66', fontSize: '16px', fontWeight: 700, letterSpacing: '0.15em' }}>PHASOR</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[#e8e8e8] text-[14px]" style={{ letterSpacing: '0.1em', fontWeight: 400 }}>Spatial Intelligence</span>
-              </div>
+              <span style={{ color: '#00ff66', fontSize: '14px', fontWeight: 700, letterSpacing: '0.2em' }}>PHASOR</span>
+              <div style={{ width: '1px', height: '16px', background: 'rgba(0,255,102,0.06)' }} />
+              <span className="text-[#e8e8e8] text-[12px]" style={{ letterSpacing: '0.1em', fontWeight: 400 }}>Spatial Intelligence</span>
             </motion.div>
 
             {/* Scanning Phase */}
@@ -154,12 +158,17 @@ export function AIScanOverlay() {
                   <span className="text-[12px] text-[#8a8f98]" style={{ letterSpacing: '0.2em', fontWeight: 500, textTransform: 'uppercase' }}>AI Initializing</span>
                 </div>
 
-                <div className="w-full max-w-md h-px" style={{ background: 'rgba(255, 255, 255, 0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-                  <motion.div
-                    className="h-full"
-                    style={{ background: '#00ff66', width: `${scanningProgress}%`, boxShadow: '0 0 8px rgba(0,255,102,0.3)' }}
-                    transition={{ duration: 0.3 }}
-                  />
+                <div className="w-full max-w-md flex items-center gap-3">
+                  <div className="flex-1 h-px" style={{ background: 'rgba(255, 255, 255, 0.06)', borderRadius: '4px', overflow: 'hidden' }}>
+                    <motion.div
+                      className="h-full"
+                      style={{ background: '#00ff66', width: `${scanningProgress}%`, boxShadow: '0 0 8px rgba(0,255,102,0.3)' }}
+                      transition={{ duration: 0.3 }}
+                    />
+                  </div>
+                  <span className="text-[11px] font-mono" style={{ color: '#8a8f98', minWidth: '32px', textAlign: 'right' }}>
+                    {scanningProgress}%
+                  </span>
                 </div>
 
                 <div className="flex flex-col gap-2.5 w-full max-w-sm">
@@ -207,43 +216,71 @@ export function AIScanOverlay() {
                 transition={{ duration: 0.6 }}
               >
                 <motion.div
-                  className="text-[12px] text-[#8a8f98] flex items-center gap-2"
-                  style={{ fontWeight: 500, letterSpacing: '0.2em', textTransform: 'uppercase' }}
+                  className="flex items-center gap-2.5"
+                  style={{
+                    padding: '6px 16px',
+                    background: 'rgba(0, 255, 102, 0.04)',
+                    border: '1px solid rgba(0, 255, 102, 0.08)',
+                    borderRadius: '6px',
+                  }}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
                 >
-                  <span className="w-2 h-2 rounded-full" style={{ background: '#00ff66', boxShadow: '0 0 6px rgba(0,255,102,0.4)' }} />
-                  Analysis Complete
+                  <motion.span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ background: '#00ff66', boxShadow: '0 0 6px rgba(0,255,102,0.4)' }}
+                    animate={{ opacity: [1, 0.2, 1] }}
+                    transition={{ duration: 1.5, repeat: Infinity }}
+                  />
+                  <span className="text-[11px]" style={{ color: '#8a8f98', fontWeight: 500, letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+                    Analysis Complete
+                  </span>
                 </motion.div>
 
                 {showSavings && (
                   <motion.div
-                    className="flex flex-col items-center gap-3"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
+                    className="flex flex-col items-center gap-4"
+                    initial={{ opacity: 0, scale: 0.92, y: 12 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <div className="text-[12px] telemetry-metadata" style={{ fontWeight: 500, letterSpacing: '0.1em' }}>Potential Savings Today</div>
+                    <div style={{
+                      display: 'flex', alignItems: 'center', gap: '8px',
+                      padding: '6px 14px',
+                      background: 'rgba(0, 255, 102, 0.04)',
+                      border: '1px solid rgba(0, 255, 102, 0.08)',
+                      borderRadius: '6px',
+                    }}>
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#00ff66', boxShadow: '0 0 6px rgba(0,255,102,0.4)' }} />
+                      <span className="text-[11px]" style={{ color: '#8a8f98', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                        Potential Savings Today
+                      </span>
+                    </div>
+
                     <div className="flex items-start gap-0">
-                      <span className="text-[#e8e8e8] text-[28px] font-bold mt-1 font-mono">₹</span>
+                      <span className="text-[#e8e8e8] text-[26px] font-bold mt-2 font-mono">₹</span>
                       <motion.span
-                        className="text-[#00ff66] text-[72px] font-black leading-none tracking-tight"
+                        className="text-[#00ff66] text-[68px] font-black leading-none tracking-tight"
                         style={{ fontFamily: 'var(--font-jetbrains), monospace', textShadow: '0 0 24px rgba(0,255,102,0.3)' }}
                       >
                         {savingsCount.toLocaleString('en-IN')}
                       </motion.span>
                     </div>
 
-                    <div className="flex gap-8 mt-2">
+                    <div className="flex items-center gap-0">
+                      <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.04)' }} />
+                    </div>
+
+                    <div className="flex gap-10">
                       {[
                         { label: 'Issues Found', value: '8' },
                         { label: 'Confidence', value: '94%' },
                         { label: 'Annual Impact', value: '₹3.2 Cr' },
                       ].map(item => (
-                        <div key={item.label} className="flex flex-col items-center gap-0.5">
-                          <span className="text-[#e8e8e8] text-[16px] font-bold font-mono">{item.value}</span>
-                          <span className="text-[12px] telemetry-metadata" style={{ fontWeight: 500 }}>{item.label}</span>
+                        <div key={item.label} className="flex flex-col items-center gap-1">
+                          <span className="text-[#e8e8e8] text-[15px] font-bold font-mono">{item.value}</span>
+                          <span className="text-[11px]" style={{ color: '#6b6e74', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{item.label}</span>
                         </div>
                       ))}
                     </div>
@@ -261,19 +298,26 @@ export function AIScanOverlay() {
                 transition={{ duration: 0.6 }}
               >
                 <motion.div
-                  className="text-[12px] text-[#00ff66] flex items-center gap-2"
-                  style={{ fontWeight: 500, letterSpacing: '0.2em', textTransform: 'uppercase' }}
+                  className="flex items-center gap-2.5"
+                  style={{
+                    padding: '6px 16px',
+                    background: 'rgba(0, 255, 102, 0.04)',
+                    border: '1px solid rgba(0, 255, 102, 0.08)',
+                    borderRadius: '6px',
+                  }}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
                 >
                   <motion.span
-                    className="w-2 h-2 rounded-full"
+                    className="w-1.5 h-1.5 rounded-full"
                     style={{ background: '#00ff66', boxShadow: '0 0 6px rgba(0,255,102,0.4)' }}
                     animate={{ opacity: [1, 0.2, 1] }}
                     transition={{ duration: 1, repeat: Infinity }}
                   />
-                  Building Waking Up
+                  <span className="text-[11px]" style={{ color: '#8a8f98', fontWeight: 500, letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+                    Building Waking Up
+                  </span>
                 </motion.div>
 
                 <div className="flex flex-col items-center gap-3 w-full max-w-xs">
@@ -319,21 +363,21 @@ export function AIScanOverlay() {
             )}
           </div>
 
-          <div className="absolute bottom-8 left-8 flex items-center gap-2 text-[12px] font-mono" style={{ color: '#4a4c50' }}>
+          <div className="absolute bottom-8 left-8 flex items-center gap-2.5 text-[11px] font-mono" style={{ color: '#4a4c50', letterSpacing: '0.04em' }}>
             <motion.span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: onboardingPhase === 'illuminating' ? '#00ff66' : '#8a8f98' }}
-              animate={{ opacity: [1, 0.3, 1] }}
+              className="w-1 h-1 rounded-full"
+              style={{ background: onboardingPhase === 'illuminating' ? '#00ff66' : '#3a3c40' }}
+              animate={{ opacity: [1, 0.2, 1] }}
               transition={{ duration: 1.5, repeat: Infinity }}
             />
-            PHASOR · AI ENGINE
+            PHASOR AI ENGINE
             {onboardingPhase === 'illuminating' && (
               <motion.span
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                style={{ color: '#00ff66' }}
+                style={{ color: '#00ff66', fontWeight: 500 }}
               >
-                {' · '}WAKING BUILDING
+                · WAKING BUILDING
               </motion.span>
             )}
           </div>

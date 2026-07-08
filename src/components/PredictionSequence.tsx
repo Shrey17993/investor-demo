@@ -12,7 +12,9 @@ const PREDICTION_DATA = [
 ];
 
 export function PredictionSequence() {
-  const { demoAct, demoPhase, setActiveTimeMode } = useTelemetryStore();
+  const demoAct = useTelemetryStore(s => s.demoAct);
+  const demoPhase = useTelemetryStore(s => s.demoPhase);
+  const setActiveTimeMode = useTelemetryStore(s => s.setActiveTimeMode);
   const [visible, setVisible] = useState(false);
   const [timelinePhase, setTimelinePhase] = useState<'today' | 'transitioning' | 'tomorrow'>('today');
   const [showPredictions, setShowPredictions] = useState(false);
@@ -144,7 +146,7 @@ export function PredictionSequence() {
                     className="p-4"
                     style={{
                       background: 'rgba(11, 12, 14, 0.5)',
-                      backdropFilter: 'blur(40px)',
+                      backdropFilter: 'blur(20px)',
                       border: '1px solid rgba(0, 255, 102, 0.08)',
                       borderRadius: '8px',
                       minWidth: '160px',

@@ -15,11 +15,13 @@ const SCENARIO_ICONS: Record<string, LucideIcon> = {
 };
 
 export function SimulationPanel() {
-  const {
-    simulationScenario, simulationRunning, simulationResults,
-    setSimulationScenario, runSimulation,
-    liveSimOccupancy, setLiveSimOccupancy,
-  } = useTelemetryStore();
+  const simulationScenario = useTelemetryStore(s => s.simulationScenario);
+  const simulationRunning = useTelemetryStore(s => s.simulationRunning);
+  const simulationResults = useTelemetryStore(s => s.simulationResults);
+  const setSimulationScenario = useTelemetryStore(s => s.setSimulationScenario);
+  const runSimulation = useTelemetryStore(s => s.runSimulation);
+  const liveSimOccupancy = useTelemetryStore(s => s.liveSimOccupancy);
+  const setLiveSimOccupancy = useTelemetryStore(s => s.setLiveSimOccupancy);
 
   const selectedScenario = SIMULATION_SCENARIOS.find(s => s.id === simulationScenario);
   const [showScenarios, setShowScenarios] = useState(false);

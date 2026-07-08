@@ -10,6 +10,34 @@ const FH = FLOOR_HEIGHT_CONST;
 const COUNT = 50;
 const dummy = new THREE.Object3D();
 const target = new THREE.Vector3();
+const HIDDEN_POS = new THREE.Vector3(0, -100, 0);
+
+const bodyMat = new THREE.MeshStandardMaterial({
+  color: '#78909c',
+  emissive: '#b0bec5',
+  emissiveIntensity: 1.2,
+  transparent: true,
+  opacity: 0.75,
+  roughness: 0.4,
+  metalness: 0.1,
+});
+
+const headMat = new THREE.MeshStandardMaterial({
+  color: '#90a4ae',
+  emissive: '#cfd8dc',
+  emissiveIntensity: 1.5,
+  transparent: true,
+  opacity: 0.85,
+  roughness: 0.3,
+});
+
+const overdriveBodyMat = new THREE.MeshStandardMaterial({
+  color: '#cc2200',
+  emissive: '#ff3300',
+  emissiveIntensity: 2.0,
+  transparent: true,
+  opacity: 0.85,
+});
 
 export function Occupants() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -19,14 +47,16 @@ export function Occupants() {
   const isOverdrive = useTelemetryStore(s => s.isOverdrive);
   const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
   const liveSimOccupancy = useTelemetryStore(s => s.liveSimOccupancy);
+  const massExitActive = useTelemetryStore(s => s.massExitActive);
   const frameSkipRef = useRef(0);
-
-  if (lowPowerMode) return null;
+  const hoverdriveRef = useRef(isOverdrive);
+  hoverdriveRef.current = isOverdrive;
 
   useEffect(() => {
+    if (lowPowerMode || massExitActive) return;
     const id = setInterval(updateOccupantTargets, 4000);
     return () => clearInterval(id);
-  }, [updateOccupantTargets]);
+  }, [updateOccupantTargets, lowPowerMode, massExitActive]);
 
   const currentPos = useMemo(() =>
     occupants.map(o => new THREE.Vector3(...o.currentPosition)), []);
@@ -34,47 +64,16 @@ export function Occupants() {
   const bodyGeom = useMemo(() => new THREE.CapsuleGeometry(0.13, 0.38, 4, 6), []);
   const headGeom = useMemo(() => new THREE.SphereGeometry(0.1, 6, 6), []);
 
-  const bodyMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#78909c',
-    emissive: '#b0bec5',
-    emissiveIntensity: 1.2,
-    transparent: true,
-    opacity: 0.75,
-    roughness: 0.4,
-    metalness: 0.1,
-  }), []);
-
-  const headMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#90a4ae',
-    emissive: '#cfd8dc',
-    emissiveIntensity: 1.5,
-    transparent: true,
-    opacity: 0.85,
-    roughness: 0.3,
-  }), []);
-
-  const overdriveBodyMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#cc2200',
-    emissive: '#ff3300',
-    emissiveIntensity: 2.0,
-    transparent: true,
-    opacity: 0.85,
-  }), []);
-
-  // Calculate visible count based on live sim occupancy (10-150% scale)
   const visibleCount = Math.max(5, Math.min(COUNT, Math.round((liveSimOccupancy / 51) * COUNT)));
 
   useFrame(({ clock }, delta) => {
-    if (!meshRef.current || !headRef.current) return;
+    if (lowPowerMode || !meshRef.current || !headRef.current) return;
 
-    const skipRate = lowPowerMode ? 4 : 2;
+    const skipRate = 2;
     frameSkipRef.current = (frameSkipRef.current + 1) % skipRate;
     if (frameSkipRef.current !== 0) return;
 
     const t = clock.elapsedTime;
-
-    meshRef.current.material = isOverdrive ? overdriveBodyMat : bodyMat;
-    headRef.current.material = isOverdrive ? overdriveBodyMat : headMat;
 
     let anyMoved = false;
 
@@ -108,9 +107,8 @@ export function Occupants() {
       headRef.current.setMatrixAt(i, dummy.matrix);
     }
 
-    // Hide remaining occupants by setting them far away
     for (let i = visibleCount; i < COUNT; i++) {
-      dummy.position.set(0, -100, 0);
+      dummy.position.copy(HIDDEN_POS);
       dummy.updateMatrix();
       meshRef.current.setMatrixAt(i, dummy.matrix);
       headRef.current.setMatrixAt(i, dummy.matrix);
@@ -121,6 +119,13 @@ export function Occupants() {
       headRef.current.instanceMatrix.needsUpdate = true;
     }
   });
+
+  useEffect(() => {
+    if (meshRef.current) meshRef.current.material = isOverdrive ? overdriveBodyMat : bodyMat;
+    if (headRef.current) headRef.current.material = isOverdrive ? overdriveBodyMat : headMat;
+  }, [isOverdrive]);
+
+  if (lowPowerMode) return null;
 
   return (
     <group>

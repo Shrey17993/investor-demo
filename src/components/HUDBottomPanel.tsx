@@ -9,6 +9,7 @@ export function HUDBottomPanel() {
   const predictions = useTelemetryStore(s => s.predictions);
   const predictionRisks = useTelemetryStore(s => s.predictionRisks);
   const activeTimeMode = useTelemetryStore(s => s.activeTimeMode);
+  const massExitActive = useTelemetryStore(s => s.massExitActive);
 
   const modeLabels: Record<string, string> = {
     LIVE: 'Live Metrics',
@@ -83,12 +84,20 @@ export function HUDBottomPanel() {
       >
         <span className="hud-label mb-2">Top Systems By Impact</span>
         <div className="flex flex-col gap-1.5 w-full">
-          {[
-            { label: 'HVAC System', value: '₹1,26,000', pct: 68 },
-            { label: 'Lighting System', value: '₹38,500', pct: 21 },
-            { label: 'Plug Loads', value: '₹18,200', pct: 10 },
-            { label: 'Others', value: '₹2,650', pct: 1 },
-          ].map(sys => {
+          {(massExitActive
+            ? [
+                { label: 'HVAC System', value: '₹0', pct: 0 },
+                { label: 'Lighting System', value: '₹0', pct: 0 },
+                { label: 'Plug Loads', value: '₹0', pct: 0 },
+                { label: 'Others', value: '₹0', pct: 0 },
+              ]
+            : [
+                { label: 'HVAC System', value: '₹1,26,000', pct: 68 },
+                { label: 'Lighting System', value: '₹38,500', pct: 21 },
+                { label: 'Plug Loads', value: '₹18,200', pct: 10 },
+                { label: 'Others', value: '₹2,650', pct: 1 },
+              ]
+          ).map(sys => {
             const barClass = sys.pct >= 50 ? 'progress-warning' : sys.pct >= 20 ? 'progress-good' : '';
             return (
               <div key={sys.label} className="flex justify-between items-center text-[12px]">

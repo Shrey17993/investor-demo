@@ -6,7 +6,14 @@ import { ReasoningGraph } from './ReasoningGraph';
 import { ArrowRight, Navigation, Lightbulb, AlertTriangle, Sparkles, Zap, Eye, Radio } from 'lucide-react';
 
 export function CopilotResponse() {
-  const { copilotQuery, copilotResponse, copilotThinking, clearCopilot, submitCopilotQuery, recommendations, heroSequenceActive, heroSequenceStep } = useTelemetryStore();
+  const copilotQuery = useTelemetryStore(s => s.copilotQuery);
+  const copilotResponse = useTelemetryStore(s => s.copilotResponse);
+  const copilotThinking = useTelemetryStore(s => s.copilotThinking);
+  const clearCopilot = useTelemetryStore(s => s.clearCopilot);
+  const submitCopilotQuery = useTelemetryStore(s => s.submitCopilotQuery);
+  const recommendations = useTelemetryStore(s => s.recommendations);
+  const heroSequenceActive = useTelemetryStore(s => s.heroSequenceActive);
+  const heroSequenceStep = useTelemetryStore(s => s.heroSequenceStep);
 
   const relatedRecs = copilotResponse?.relatedRecommendations
     ? recommendations.filter(r => copilotResponse.relatedRecommendations?.includes(r.id))

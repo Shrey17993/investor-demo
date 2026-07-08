@@ -37,7 +37,7 @@ export function DemoOverlay() {
           className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-auto"
           style={{
             background: 'rgba(11, 12, 14, 0.85)',
-            backdropFilter: 'blur(40px)',
+            backdropFilter: 'blur(20px)',
             border: '1px solid rgba(0, 255, 102, 0.1)',
             borderRadius: '8px',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)',

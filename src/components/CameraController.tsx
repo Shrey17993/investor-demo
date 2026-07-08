@@ -1,8 +1,8 @@
 "use client";
 
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { useRef, type ElementRef } from 'react';
+import { useRef, useEffect, type ElementRef } from 'react';
 import * as THREE from 'three';
 import { easing } from 'maath';
 import { useTelemetryStore } from '../store/useTelemetryStore';
@@ -13,6 +13,7 @@ const IDLE_TIMEOUT = 8000;
 
 export function CameraController() {
   const controlsRef = useRef<ElementRef<typeof OrbitControls>>(null);
+  const gl = useThree(s => s.gl);
   const activeCameraTarget = useTelemetryStore(state => state.activeCameraTarget);
   const clearCamera = useTelemetryStore(state => state.clearCamera);
   const lowPowerMode = useTelemetryStore(state => state.lowPowerMode);
@@ -22,6 +23,19 @@ export function CameraController() {
   const isAnimating = useRef(false);
   const lastInteractionTime = useRef(Date.now());
   const idleAngle = useRef(0);
+
+  // Double-click to reset camera
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const handler = () => {
+      const s = useTelemetryStore.getState();
+      if (!s.demoActive) {
+        s.flyTo(DEFAULT_POS, DEFAULT_TARGET);
+      }
+    };
+    canvas.addEventListener('dblclick', handler);
+    return () => canvas.removeEventListener('dblclick', handler);
+  }, [gl.domElement]);
 
   useFrame((state, delta) => {
     if (!controlsRef.current) return;

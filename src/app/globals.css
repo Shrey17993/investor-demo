@@ -58,16 +58,16 @@ body {
 /* Premium Glassmorphism — Enterprise */
 .glass-panel {
   background: rgba(11, 12, 14, 0.4);
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.03);
   border-radius: 8px;
 }
 
 .glass-panel-floating {
   background: rgba(11, 12, 14, 0.45);
-  backdrop-filter: blur(50px);
-  -webkit-backdrop-filter: blur(50px);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 12px;
   box-shadow:
@@ -77,8 +77,8 @@ body {
 
 .glass-card {
   background: rgba(11, 12, 14, 0.4);
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.03);
   border-radius: 8px;
 }
@@ -103,8 +103,8 @@ body {
 /* Floating glass card with subtle glow */
 .glass-float {
   background: rgba(11, 12, 14, 0.5);
-  backdrop-filter: blur(60px);
-  -webkit-backdrop-filter: blur(60px);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 16px;
   box-shadow:

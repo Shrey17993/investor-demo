@@ -47,7 +47,6 @@ function BuildingCard({ building, isSelected, onSelect, compact }: {
       }}
       whileHover={{ borderColor: isWorst ? 'rgba(239, 68, 68, 0.3)' : 'rgba(255, 255, 255, 0.06)' }}
       onClick={handleClick}
-      layout
       {...(justSelected ? { animate: { scale: [1, 1.01, 1] } } : {})}
       transition={{ duration: 0.5 }}
     >
@@ -142,10 +141,11 @@ function BuildingCard({ building, isSelected, onSelect, compact }: {
 }
 
 export function PortfolioView() {
-  const {
-    portfolioMode, portfolioBuildings, selectedPortfolioBuilding,
-    exitPortfolio, selectPortfolioBuilding,
-  } = useTelemetryStore();
+  const portfolioMode = useTelemetryStore(s => s.portfolioMode);
+  const portfolioBuildings = useTelemetryStore(s => s.portfolioBuildings);
+  const selectedPortfolioBuilding = useTelemetryStore(s => s.selectedPortfolioBuilding);
+  const exitPortfolio = useTelemetryStore(s => s.exitPortfolio);
+  const selectPortfolioBuilding = useTelemetryStore(s => s.selectPortfolioBuilding);
 
   const [zoomLevel, setZoomLevel] = useState<number>(27);
   const flyTo = useTelemetryStore(s => s.flyTo);
@@ -233,11 +233,9 @@ export function PortfolioView() {
                     cursor: 'pointer',
                   }}
                 >
-                  <motion.span
-                    animate={isActive ? { scale: [1, 1.2, 1] } : {}}
-                    transition={{ duration: 2, repeat: Infinity }}
+                  <span
                     style={{ fontSize: '8px' }}
-                  >{stage.icon}</motion.span>
+                  >{stage.icon}</span>
                   <span>{stage.label}</span>
                 </button>
               );

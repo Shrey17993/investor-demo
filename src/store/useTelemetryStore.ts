@@ -163,6 +163,31 @@ interface TelemetryState {
   showHeatmap: boolean;
   setShowHeatmap: (show: boolean) => void;
 
+  // ── Data Failover ──
+  dataStreamConnected: boolean;
+  simulationMode: boolean;
+  checkDataConnection: () => void;
+  setSimulationMode: (on: boolean) => void;
+
+  // ── Live Savings Ticker ──
+  liveSavingsTotal: number;
+  startLiveTicker: () => void;
+
+  // ── Privacy Shield ──
+  privacyShieldActive: boolean;
+  togglePrivacyShield: () => void;
+
+  // ── Stress Test ──
+  massExitActive: boolean;
+  co2SpikeActive: boolean;
+  triggerMassExit: () => void;
+  triggerCO2Spike: () => void;
+  resetStressTest: () => void;
+
+  // ── PHY Layer ──
+  phyLayerVisible: boolean;
+  togglePhyLayer: () => void;
+
   // ── Performance ──
   lowPowerMode: boolean;
   toggleLowPowerMode: () => void;
@@ -281,6 +306,8 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
             }, 600);
           }, (15 * 180) + 200);
         }, 1500);
+        // Start live savings ticker
+        get().startLiveTicker();
       } else {
         set({ scanningProgress: current + 2 });
       }
@@ -709,6 +736,118 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
   showHeatmap: false,
 
   setShowHeatmap: (show) => set({ showHeatmap: show }),
+
+  // ── Data Failover ──
+  dataStreamConnected: true,
+  simulationMode: false,
+
+  checkDataConnection: () => {
+    const connected = get().dataStreamConnected;
+    if (!connected) return;
+    // Simulate a data heartbeat drop after a random interval
+    const timeout = setTimeout(() => {
+      set({ dataStreamConnected: false, simulationMode: true });
+    }, 120000 + Math.random() * 60000);
+    return () => clearTimeout(timeout);
+  },
+
+  setSimulationMode: (on) => set({
+    simulationMode: on,
+    dataStreamConnected: !on,
+  }),
+
+  // ── Live Savings Ticker ──
+  liveSavingsTotal: 401300,
+
+  startLiveTicker: () => {
+    if ((get() as any)._liveTickerInterval) return;
+    const interval = setInterval(() => {
+      const current = get().liveSavingsTotal;
+      set({ liveSavingsTotal: current + 0.125 });
+    }, 1000);
+    (get() as any)._liveTickerInterval = interval;
+  },
+
+  // ── Privacy Shield ──
+  privacyShieldActive: false,
+
+  togglePrivacyShield: () => set((s) => ({ privacyShieldActive: !s.privacyShieldActive })),
+
+  // ── Stress Test ──
+  massExitActive: false,
+  co2SpikeActive: false,
+
+  triggerMassExit: () => {
+    const state = get();
+    if (state.massExitActive) return;
+    set({ massExitActive: true });
+    // Redirect all occupants to ground floor exits
+    const exitPoints: [number, number, number][] = [
+      [12, 0.1, 10], [-12, 0.1, 10], [12, 0.1, -10], [-12, 0.1, -10],
+      [10, 0.1, 8], [-10, 0.1, 8], [10, 0.1, -8], [-10, 0.1, -8],
+    ];
+    set({
+      occupants: state.occupants.map(occ => ({
+        ...occ,
+        floor: 0,
+        targetPosition: exitPoints[Math.floor(Math.random() * exitPoints.length)],
+        state: 'walking' as OccupantState,
+        speed: 2 + Math.random() * 1.5,
+      })),
+    });
+    state.clearRoomGlows();
+    // Auto-reset after 5 seconds
+    setTimeout(() => {
+      get().resetStressTest();
+    }, 5000);
+    // Analytics
+    if (typeof window !== 'undefined' && (window as any).posthog) {
+      (window as any).posthog.capture('stress_test_triggered', { type: 'mass_exit' });
+    }
+  },
+
+  triggerCO2Spike: () => {
+    const state = get();
+    if (state.co2SpikeActive) return;
+    set({ co2SpikeActive: true });
+    state.setRoomGlow('conf-11-B', 'alert');
+    state.flyTo([8, 11 * FLOOR_HEIGHT + 6, 4], [8, 11 * FLOOR_HEIGHT, 0]);
+    state.setHighlightFloor(11);
+    state.setDimBuilding(true);
+    // Auto-reset after 6 seconds
+    setTimeout(() => {
+      get().resetStressTest();
+    }, 6000);
+    // Analytics
+    if (typeof window !== 'undefined' && (window as any).posthog) {
+      (window as any).posthog.capture('stress_test_triggered', { type: 'co2_spike' });
+    }
+  },
+
+  resetStressTest: () => {
+    const state = get();
+    state.clearRoomGlows();
+    set({
+      massExitActive: false,
+      co2SpikeActive: false,
+      highlightFloor: null,
+      dimBuilding: false,
+      selectedRoom: null,
+    });
+    state.resetCamera();
+  },
+
+  // ── PHY Layer ──
+  phyLayerVisible: false,
+
+  togglePhyLayer: () => {
+    const next = !get().phyLayerVisible;
+    set({ phyLayerVisible: next });
+    // Analytics
+    if (typeof window !== 'undefined' && (window as any).posthog) {
+      (window as any).posthog.capture('phy_layer_toggled', { visible: next });
+    }
+  },
 
   // ── Performance ──
   lowPowerMode: false,

@@ -34,14 +34,17 @@ function computeHeatValue(
   return Math.min(total, 1);
 }
 
+const heatDummy = new THREE.Object3D();
+
 export function HeatmapOverlay() {
   const showHeatmap = useTelemetryStore(s => s.showHeatmap);
   const recommendations = useTelemetryStore(s => s.recommendations);
+  const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const geom = useMemo(() => new THREE.PlaneGeometry(CELL_W * 0.85, CELL_W * 0.85), []);
 
   const cells = useMemo(() => {
-    if (!showHeatmap) return [];
+    if (!showHeatmap || lowPowerMode) return [];
     const maxSavings = Math.max(...recommendations.map(r => r.savings), 1);
 
     const result: { x: number; y: number; z: number; value: number }[] = [];
@@ -57,18 +60,17 @@ export function HeatmapOverlay() {
       }
     }
     return result;
-  }, [showHeatmap, recommendations]);
+  }, [showHeatmap, lowPowerMode, recommendations]);
 
   useEffect(() => {
     if (!meshRef.current || cells.length === 0) return;
-    const dummy = new THREE.Object3D();
 
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
-      dummy.position.set(cell.x, cell.y, cell.z);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      meshRef.current.setMatrixAt(i, dummy.matrix);
+      heatDummy.position.set(cell.x, cell.y, cell.z);
+      heatDummy.scale.setScalar(1);
+      heatDummy.updateMatrix();
+      meshRef.current.setMatrixAt(i, heatDummy.matrix);
       meshRef.current.setColorAt(i, heatColor(cell.value));
     }
 
@@ -78,7 +80,7 @@ export function HeatmapOverlay() {
     }
   }, [cells]);
 
-  if (!showHeatmap || cells.length === 0) return null;
+  if (!showHeatmap || lowPowerMode || cells.length === 0) return null;
 
   return (
     <instancedMesh ref={meshRef} args={[geom, undefined, cells.length]}>

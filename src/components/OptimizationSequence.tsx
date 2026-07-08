@@ -22,7 +22,9 @@ const PHASE_CONFIG: Record<OptimizationPhase['step'], {
 };
 
 export function OptimizationSequence() {
-  const { isOptimizing, optimizationPhase, optimizedSavings } = useTelemetryStore();
+  const isOptimizing = useTelemetryStore(s => s.isOptimizing);
+  const optimizationPhase = useTelemetryStore(s => s.optimizationPhase);
+  const optimizedSavings = useTelemetryStore(s => s.optimizedSavings);
   const [savingsCount, setSavingsCount] = useState(0);
   const [energyDrop, setEnergyDrop] = useState(100);
   const prevSavings = useRef(0);

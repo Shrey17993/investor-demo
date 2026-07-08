@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import * as THREE from 'three';
+import { motion } from 'framer-motion';
 import { Html } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { easing } from 'maath';
@@ -162,109 +163,138 @@ function FloatingAlert({ position, title, subtitle, detail, detail2, color = '#8
   return (
     <group position={position}>
       <Html center distanceFactor={26} style={{ pointerEvents: 'none' }} zIndexRange={[100, 0]}>
-        <div className="relative">
-          {/* Connector line */}
+        <motion.div
+          initial={{ opacity: 0, y: -8, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div style={{
             position: 'absolute', left: '50%', bottom: '-15px', width: '1px', height: '15px',
-            background: 'rgba(255,255,255,0.1)', opacity: 0.5
+            background: 'rgba(255,255,255,0.08)', opacity: 0.4
           }} />
           
           <div style={{
-            background: 'rgba(11, 12, 14, 0.95)',
+            background: 'rgba(11, 12, 14, 0.92)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
             border: '1px solid rgba(255, 255, 255, 0.03)',
-            borderRadius: '4px',
+            borderRadius: '6px',
             padding: '12px',
             fontFamily: 'var(--font-sans), system-ui, sans-serif',
             color: '#e8e8e8',
             minWidth: '220px',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
               <div style={{ color: '#8a8f98', marginTop: '2px' }}>
                 {Icon && <Icon size={16} strokeWidth={1.5} />}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                 <div style={{ fontSize: '12px', color: '#e8e8e8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{title}</div>
-                 <div style={{ fontSize: '12px', color: '#8a8f98', fontWeight: 400 }}>{subtitle}</div>
+                 <div style={{ fontSize: '11px', color: '#e8e8e8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{title}</div>
+                 <div style={{ fontSize: '11px', color: '#8a8f98', fontWeight: 400 }}>{subtitle}</div>
               </div>
             </div>
             
-            <div style={{ fontSize: '12px', color: '#e8e8e8', fontWeight: 500, paddingLeft: '24px' }}>{detail}</div>
-            {detail2 && <div style={{ fontSize: '12px', color: '#8a8f98', fontWeight: 400, paddingLeft: '24px', marginBottom: '6px' }}>{detail2}</div>}
+            <div style={{ fontSize: '11px', color: '#e8e8e8', fontWeight: 500, paddingLeft: '24px' }}>{detail}</div>
+            {detail2 && <div style={{ fontSize: '11px', color: '#8a8f98', fontWeight: 400, paddingLeft: '24px', marginBottom: '6px' }}>{detail2}</div>}
             
-            {extra && <div style={{ fontSize: '12px', color: '#e8e8e8', fontWeight: 600, paddingLeft: '24px', marginTop: '4px', marginBottom: '8px' }}>{extra}</div>}
+            {extra && <div style={{ fontSize: '11px', color: '#e8e8e8', fontWeight: 600, paddingLeft: '24px', marginTop: '4px', marginBottom: '6px' }}>{extra}</div>}
             
             {confidence && (
-              <div style={{ fontSize: '12px', fontWeight: 500, color: '#8a8f98', paddingLeft: '24px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                CONFIDENCE {confidence}%
+              <div style={{
+                fontSize: '10px', fontWeight: 500, color: '#8a8f98', paddingLeft: '24px',
+                textTransform: 'uppercase', letterSpacing: '0.06em',
+                marginTop: '2px',
+              }}>
+                Confidence {confidence}%
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </Html>
     </group>
   );
 }
 
-/* ─── Glass Room Box — Frosted Enterprise ─────────────────── */
-function Room({
-  position, size, glowColor = '#ffffff', emissiveIntensity = 0,
-  hasLight = false, lightIntensity = 0.15, lightColor = '#c8ccd0',
+/* ─── Room Box — Enterprise ─────────────────── */
+const roomMatShared = new THREE.MeshStandardMaterial({
+  color: '#111316',
+  transparent: true,
+  opacity: 0.12,
+  roughness: 0.4,
+  metalness: 0.1,
+  side: THREE.DoubleSide,
+});
+
+const cheapMatShared = new THREE.MeshBasicMaterial({
+  color: '#0a0b0c',
+  transparent: true,
+  opacity: 0.03,
+});
+
+const edgeMatShared = new THREE.LineBasicMaterial({
+  color: '#6b7280',
+  transparent: true,
+  opacity: 0.25,
+});
+
+const edgeMatAlert = new THREE.LineBasicMaterial({
+  color: '#ef4444',
+  transparent: true,
+  opacity: 0.6,
+});
+
+const edgeMatOptimized = new THREE.LineBasicMaterial({
+  color: '#00ff66',
+  transparent: true,
+  opacity: 0.6,
+});
+
+const edgeMatScanning = new THREE.LineBasicMaterial({
+  color: '#8a8f98',
+  transparent: true,
+  opacity: 0.6,
+});
+
+function getEdgeMat(glowState: RoomGlow) {
+  if (glowState === 'alert') return edgeMatAlert;
+  if (glowState === 'optimized') return edgeMatOptimized;
+  if (glowState === 'scanning') return edgeMatScanning;
+  return edgeMatShared;
+}
+
+const Room = React.memo(function Room({
+  position, size,
   phaseOffset = 0,
   onClick,
-  isHighlighted = false,
   lowPowerMode: lpm = false,
   glowState = 'none',
-  roomId,
 }: {
   position: [number, number, number];
   size: [number, number, number];
-  glowColor?: string;
-  emissiveIntensity?: number;
-  hasLight?: boolean;
-  lightIntensity?: number;
-  lightColor?: string;
   phaseOffset?: number;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
-  isHighlighted?: boolean;
   lowPowerMode?: boolean;
   glowState?: RoomGlow;
-  roomId?: string;
 }) {
-  const glowRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const matRef = useRef<THREE.MeshStandardMaterial>(roomMatShared.clone());
+  const edgeMat = getEdgeMat(glowState);
 
-  const glassMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: '#111316',
-    transparent: true,
-    opacity: glowState !== 'none' ? 0.25 : 0.12,
-    roughness: 0.4,
-    metalness: 0.1,
-    transmission: 0.3,
-    thickness: 0.3,
-    envMapIntensity: 0.15,
-    side: THREE.DoubleSide,
-    emissive: glowState === 'alert' ? '#ef4444' : glowState === 'optimized' ? '#00ff66' : glowState === 'scanning' ? '#6b7280' : '#000000',
-    emissiveIntensity: glowState !== 'none' ? 0.3 : 0,
-  }), [glowState]);
-
-  const cheapMat = useMemo(() => new THREE.MeshBasicMaterial({
-    color: '#0a0b0c',
-    transparent: true,
-    opacity: 0.03,
-  }), []);
-
-  const edgeMatGlow = useMemo(() => new THREE.LineBasicMaterial({
-    color: glowState === 'alert' ? '#ef4444' : glowState === 'optimized' ? '#00ff66' : glowState === 'scanning' ? '#8a8f98' : '#6b7280',
-    transparent: true,
-    opacity: glowState !== 'none' ? 0.6 : 0.25,
-  }), [glowState]);
+  useEffect(() => {
+    const mat = matRef.current;
+    mat.color.setHex(glowState === 'alert' ? 0xef4444 : glowState === 'optimized' ? 0x00ff66 : glowState === 'scanning' ? 0x6b7280 : 0x111316);
+    mat.opacity = glowState !== 'none' ? 0.25 : 0.12;
+    mat.emissive.setHex(glowState === 'alert' ? 0xef4444 : glowState === 'optimized' ? 0x00ff66 : glowState === 'scanning' ? 0x6b7280 : 0x000000);
+    mat.emissiveIntensity = glowState !== 'none' ? 0.3 : 0;
+  }, [glowState]);
 
   const geom = useMemo(() => new THREE.BoxGeometry(...size), [size[0], size[1], size[2]]);
   const edges = useMemo(() => new THREE.EdgesGeometry(geom), [geom]);
 
   useFrame(({ clock }) => {
-    if (glowRef.current && glowState !== 'none') {
+    if (glowState !== 'none') {
       const pulse = Math.sin(clock.elapsedTime * 2 + (phaseOffset || 0)) * 0.3 + 0.5;
-      glowRef.current.emissiveIntensity = pulse * 0.4;
+      matRef.current.emissiveIntensity = pulse * 0.4;
     }
   });
 
@@ -275,16 +305,8 @@ function Room({
         onClick(e);
       }
     }}>
-      <mesh geometry={geom} material={lpm ? cheapMat : glassMat} />
-      <lineSegments geometry={edges} material={edgeMatGlow} />
-      {hasLight && (
-        <pointLight
-          color={lightColor}
-          intensity={lightIntensity}
-          distance={8}
-          decay={2}
-        />
-      )}
+      <mesh geometry={geom} material={lpm ? cheapMatShared : matRef.current} />
+      <lineSegments geometry={edges} material={edgeMat} />
       {glowState === 'alert' && (
         <pointLight color="#ef4444" intensity={0.3} distance={6} decay={2} />
       )}
@@ -296,48 +318,37 @@ function Room({
       )}
     </group>
   );
-}
+});
 
 /* ─── Elevator Shaft ──────────────────────────────────────── */
-function ElevatorShaft() {
+const shaftEdgeMatShared = new THREE.LineBasicMaterial({
+  color: '#6b7280',
+  transparent: true,
+  opacity: 0.2,
+});
+
+const shaftGeomShared = new THREE.BoxGeometry(3, 1, 3);
+const cabGeomShared = new THREE.BoxGeometry(2.4, FH * 0.85, 2.4);
+
+const ElevatorShaft = React.memo(function ElevatorShaft({ lowPowerMode }: { lowPowerMode: boolean }) {
   const cabRef = useRef<THREE.Mesh>(null);
   const cabY = useRef(0);
   const targetFloor = useRef(0);
   const timer = useRef(0);
   const totalH = NF * FH;
-  const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
   const frameSkip = useRef(0);
-
-  const shaftMat = useMemo(() => lowPowerMode
-    ? new THREE.MeshBasicMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.4, side: THREE.BackSide })
-    : new THREE.MeshPhysicalMaterial({
-        color: '#0a0b0c',
-        transparent: true,
-        opacity: 0.5,
-        roughness: 0.6,
-        metalness: 0.3,
-        side: THREE.BackSide,
-      }), [lowPowerMode]);
-
-  const cabMat = useMemo(() => lowPowerMode
-    ? new THREE.MeshBasicMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.5 })
-    : new THREE.MeshPhysicalMaterial({
-        color: '#111316',
-        transparent: true,
-        opacity: 0.6,
-        roughness: 0.3,
-        metalness: 0.5,
-      }), [lowPowerMode]);
-
-  const shaftEdgeMat = useMemo(() => new THREE.LineBasicMaterial({
-    color: '#6b7280',
-    transparent: true,
-    opacity: 0.2,
-  }), []);
-
   const shaftGeom = useMemo(() => new THREE.BoxGeometry(3, totalH, 3), [totalH]);
   const shaftEdges = useMemo(() => new THREE.EdgesGeometry(shaftGeom), [shaftGeom]);
-  const cabGeom = useMemo(() => new THREE.BoxGeometry(2.4, FH * 0.85, 2.4), []);
+
+  const shaftMatRef = useRef(lowPowerMode
+    ? new THREE.MeshBasicMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.4, side: THREE.BackSide })
+    : new THREE.MeshStandardMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.5, roughness: 0.6, metalness: 0.3, side: THREE.BackSide })
+  );
+
+  const cabMatRef = useRef(lowPowerMode
+    ? new THREE.MeshBasicMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.5 })
+    : new THREE.MeshStandardMaterial({ color: '#111316', transparent: true, opacity: 0.6, roughness: 0.3, metalness: 0.5 })
+  );
 
   useFrame((_, delta) => {
     const skipRate = lowPowerMode ? 6 : 3;
@@ -357,14 +368,14 @@ function ElevatorShaft() {
 
   return (
     <group position={[0, totalH / 2, 0]}>
-      <mesh geometry={shaftGeom} material={shaftMat} />
-      <lineSegments geometry={shaftEdges} material={shaftEdgeMat} />
-      <mesh ref={cabRef} geometry={cabGeom} material={cabMat} position={[0, 0, 0]}>
+      <mesh geometry={shaftGeom} material={shaftMatRef.current} />
+      <lineSegments geometry={shaftEdges} material={shaftEdgeMatShared} />
+      <mesh ref={cabRef} geometry={cabGeomShared} material={cabMatRef.current} position={[0, 0, 0]}>
         <pointLight color="#c8ccd0" intensity={0.1} distance={6} decay={2} />
       </mesh>
     </group>
   );
-}
+});
 
 /* ─── HVAC Duct ─────────────────────────────────────────── */
 function HvacDuct({ start, end }: { start: [number, number, number]; end: [number, number, number] }) {
@@ -435,110 +446,87 @@ function AirParticles({ origin, count = 10 }: { origin: [number, number, number]
   return <instancedMesh ref={meshRef} args={[geom, mat, count]} />;
 }
 
-/* ─── Floor Slab — Obsidian Glass ────────────────────────── */
-function FloorSlab({ y }: { y: number }) {
-  const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
-  const slabMat = useMemo(() => lowPowerMode
-    ? new THREE.MeshBasicMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.04, side: THREE.DoubleSide })
-    : new THREE.MeshPhysicalMaterial({
-        color: '#111316',
-        transparent: true,
-        opacity: 0.15,
-        roughness: 0.4,
-        metalness: 0.15,
-        transmission: 0.3,
-        thickness: 0.5,
-        envMapIntensity: 0.2,
-        side: THREE.DoubleSide,
-      }), [lowPowerMode]);
-  const lineMat = useMemo(() => new THREE.LineBasicMaterial({ color: '#6b7280', transparent: true, opacity: 0.2 }), []);
+/* ─── Floor Slab ────────────────────────── */
+const slabMatNormal = new THREE.MeshStandardMaterial({
+  color: '#111316',
+  transparent: true,
+  opacity: 0.15,
+  roughness: 0.4,
+  metalness: 0.15,
+  side: THREE.DoubleSide,
+});
 
-  const slabGeom = useMemo(() => new THREE.BoxGeometry(BW, 0.1, BD), []);
-  const slabEdges = useMemo(() => new THREE.EdgesGeometry(slabGeom), [slabGeom]);
+const slabMatLPM = new THREE.MeshBasicMaterial({ color: '#0a0b0c', transparent: true, opacity: 0.04, side: THREE.DoubleSide });
 
+const slabLineMat = new THREE.LineBasicMaterial({ color: '#6b7280', transparent: true, opacity: 0.2 });
+
+const slabGeomShared = new THREE.BoxGeometry(BW, 0.1, BD);
+const slabEdgesShared = new THREE.EdgesGeometry(slabGeomShared);
+
+const FloorSlab = React.memo(function FloorSlab({ y, lowPowerMode }: { y: number; lowPowerMode: boolean }) {
   return (
     <group position={[0, y, 0]}>
-      <mesh geometry={slabGeom} material={slabMat} />
-      <lineSegments geometry={slabEdges} material={lineMat} />
+      <mesh geometry={slabGeomShared} material={lowPowerMode ? slabMatLPM : slabMatNormal} />
+      <lineSegments geometry={slabEdgesShared} material={slabLineMat} />
     </group>
   );
-}
+});
 
 /* Heatmap removed — was the #1 GPU bottleneck (15 AdditiveBlending overlays) */
 
 /* ─── Detailed Room from Layout ──────────────────────────── */
-function DetailedRoom({ room, isHighlighted, isDimmed }: { room: BuildingRoom; isHighlighted: boolean; isDimmed: boolean }) {
+const DetailedRoom = React.memo(function DetailedRoom({ room, isHighlighted, isDimmed }: { room: BuildingRoom; isHighlighted: boolean; isDimmed: boolean }) {
   const [hovered, setHovered] = useState(false);
-  const roomGlowMap = useTelemetryStore(s => s.roomGlowMap);
-  const glowState = roomGlowMap[room.id] || 'none';
+  const glowState = useTelemetryStore(s => s.roomGlowMap[room.id]) || 'none';
 
-  const matRef = useRef<THREE.MeshPhysicalMaterial>(null);
-
-  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: glowState === 'alert' ? '#ef4444' : glowState === 'optimized' ? '#00ff66' : '#111316',
+  const matRef = useRef<THREE.MeshStandardMaterial>(new THREE.MeshStandardMaterial({
+    color: '#111316',
     transparent: true,
-    opacity: glowState !== 'none' ? 0.3 : 0.1,
+    opacity: 0.1,
     roughness: 0.4,
     metalness: 0.1,
-    transmission: glowState === 'none' ? 0.3 : 0.1,
-    thickness: 0.2,
-    envMapIntensity: 0.1,
     side: THREE.DoubleSide,
-    emissive: glowState === 'alert' ? '#ef4444' : glowState === 'optimized' ? '#00ff66' : glowState === 'scanning' ? '#6b7280' : '#000000',
-    emissiveIntensity: glowState !== 'none' ? 0.3 : 0,
-  }), [glowState]);
+  }));
 
-  const edgeMatGlowDetailed = useMemo(() => new THREE.LineBasicMaterial({
-    color: glowState === 'alert' ? '#ef4444' : glowState === 'optimized' ? '#00ff66' : glowState === 'scanning' ? '#8a8f98' : '#6b7280',
+  useEffect(() => {
+    const mat = matRef.current;
+    mat.color.setHex(glowState === 'alert' ? 0xef4444 : glowState === 'optimized' ? 0x00ff66 : 0x111316);
+    mat.opacity = glowState !== 'none' ? 0.3 : (isDimmed ? 0.02 : 0.1);
+    mat.emissive.setHex(glowState === 'alert' ? 0xef4444 : glowState === 'optimized' ? 0x00ff66 : glowState === 'scanning' ? 0x6b7280 : 0x000000);
+    mat.emissiveIntensity = glowState !== 'none' ? 0.3 : 0;
+  }, [glowState, isDimmed]);
+
+  const edgeMatRef = useRef<THREE.LineBasicMaterial>(new THREE.LineBasicMaterial({
+    color: '#6b7280',
     transparent: true,
-    opacity: glowState !== 'none' ? 0.7 : 0.2,
-  }), [glowState]);
+    opacity: 0.2,
+  }));
+
+  useEffect(() => {
+    const mat = edgeMatRef.current;
+    mat.color.setHex(glowState === 'alert' ? 0xef4444 : glowState === 'optimized' ? 0x00ff66 : glowState === 'scanning' ? 0x8a8f98 : 0x6b7280);
+    mat.opacity = glowState !== 'none' ? 0.7 : (isHighlighted ? 0.5 : 0.2);
+  }, [glowState, isHighlighted]);
 
   const geom = useMemo(() => new THREE.BoxGeometry(room.size[0], room.size[1], room.size[2]), room.size);
   const edges = useMemo(() => new THREE.EdgesGeometry(geom), [geom]);
 
-  useEffect(() => {
-    if (!matRef.current) return;
-    matRef.current.opacity = isDimmed ? 0.02 : 0.06;
-  }, [isDimmed]);
-
-  useEffect(() => {
-    edgeMatGlowDetailed.opacity = isHighlighted ? 0.5 : 0.2;
-  }, [isHighlighted, edgeMatGlowDetailed]);
-
-  // Skip rendering if dimmed and not highlighted in low-power mode
   const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
-
-  const cheapMat = useMemo(() => new THREE.MeshBasicMaterial({
-    color: '#0a0b0c',
-    transparent: true,
-    opacity: 0.02,
-  }), []);
 
   return (
     <group>
       <mesh
         geometry={geom}
-        material={lowPowerMode ? cheapMat : mat}
-        ref={(m) => { if (m && !lowPowerMode) matRef.current = m.material as THREE.MeshPhysicalMaterial; }}
+        material={lowPowerMode ? cheapMatShared : matRef.current}
         position={room.position}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
       />
       <lineSegments
         geometry={edges}
-        material={edgeMatGlowDetailed}
+        material={edgeMatRef.current}
         position={room.position}
       />
-      {!lowPowerMode && room.hasLight && (
-        <pointLight
-          position={[room.position[0], room.position[1] + 1, room.position[2]]}
-          color={room.lightColor || '#c8ccd0'}
-          intensity={0.1}
-          distance={4}
-          decay={2}
-        />
-      )}
       {hovered && !lowPowerMode && (
         <Html center position={[room.position[0], room.position[1] + 1.5, room.position[2]]} distanceFactor={20} zIndexRange={[100, 0]}>
           <div className="bg-[rgba(11,12,14,0.95)] text-white text-[12px] px-3 py-1.5 border border-[rgba(255,255,255,0.03)] whitespace-nowrap font-sans" style={{ borderRadius: '4px', letterSpacing: '0.05em' }}>
@@ -561,37 +549,33 @@ function DetailedRoom({ room, isHighlighted, isDimmed }: { room: BuildingRoom; i
       )}
     </group>
   );
-}
+});
 
 /* ─── Single Floor Interior ──────────────────────────────── */
+const deskMatShared = new THREE.MeshBasicMaterial({ color: '#1a1c20', transparent: true, opacity: 0.25 });
+const deskMatDimmed = new THREE.MeshBasicMaterial({ color: '#1a1c20', transparent: true, opacity: 0.05 });
+const partitionGeomShared = new THREE.BoxGeometry(1.8, 1.0, 0.08);
+
 interface FloorInteriorProps {
   floorIndex: number;
   isDimmed: boolean;
   isHighlighted: boolean;
 }
 
-function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorProps) {
+const FloorInterior = React.memo(function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorProps) {
   const y0 = floorIndex * FH;
   const roomH = FH - 0.3;
   const isLobby = floorIndex === 0;
   const isServer = floorIndex === 1;
   const setSelectedRoom = useTelemetryStore(s => s.setSelectedRoom);
   const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
-  const roomGlowMap = useTelemetryStore(s => s.roomGlowMap);
 
-  // Map conference room positions to room IDs from building layout
   const confIdLeft = `conf-${floorIndex}-A`;
   const confIdRight = `conf-${floorIndex}-B`;
-  const confGlowLeft = roomGlowMap[confIdLeft] || 'none';
-  const confGlowRight = roomGlowMap[confIdRight] || 'none';
+  const confGlowLeft = useTelemetryStore(s => s.roomGlowMap[confIdLeft]) || 'none';
+  const confGlowRight = useTelemetryStore(s => s.roomGlowMap[confIdRight]) || 'none';
 
-  // Conference rooms — left + right wings
-  const confGlow = '#ffffff';
-  const lightCol = '#c8ccd0';
-
-  // Open office desk rows (thin partitions)
-  const deskMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#1a1c20', transparent: true, opacity: isDimmed ? 0.05 : 0.25 }), [isDimmed]);
-  const partitionGeom = useMemo(() => new THREE.BoxGeometry(1.8, 1.0, 0.08), []);
+  const deskMat = isDimmed ? deskMatDimmed : deskMatShared;
 
   const layout = FLOOR_LAYOUTS.find(l => l.floor === floorIndex);
 
@@ -612,16 +596,9 @@ function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorPro
       <Room
         position={[-9.5, roomH / 2, -7]}
         size={[6.5, roomH, 5]}
-        glowColor={confGlow}
-        emissiveIntensity={0}
-        hasLight={!lowPowerMode}
-        lightColor={lightCol}
-        lightIntensity={0.15}
         phaseOffset={floorIndex * 0.7}
-        isHighlighted={isHighlighted && floorIndex === 6}
         lowPowerMode={lowPowerMode}
         glowState={confGlowLeft}
-        roomId={confIdLeft}
         onClick={() => {
           setSelectedRoom({
             floor: floorIndex,
@@ -641,16 +618,9 @@ function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorPro
       <Room
         position={[9.5, roomH / 2, -7]}
         size={[6.5, roomH, 5]}
-        glowColor={confGlow}
-        emissiveIntensity={0}
-        hasLight={!lowPowerMode}
-        lightColor={lightCol}
-        lightIntensity={0.15}
         phaseOffset={floorIndex * 0.9 + 1.2}
-        isHighlighted={isHighlighted && floorIndex === 6}
         lowPowerMode={lowPowerMode}
         glowState={confGlowRight}
-        roomId={confIdRight}
         onClick={() => {
           setSelectedRoom({
             floor: floorIndex,
@@ -668,7 +638,7 @@ function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorPro
       {/* Private offices BACK */}
       {[-7, -3, 1, 5, 9].map((x, i) => (
         <Room key={i} position={[x, roomH / 2, 8.5]} size={[3.5, roomH, 3.5]}
-          glowColor="#ffffff" emissiveIntensity={0} phaseOffset={i * 0.5} lowPowerMode={lowPowerMode} />
+          phaseOffset={i * 0.5} lowPowerMode={lowPowerMode} />
       ))}
 
       {/* Desk partitions — open office area */}
@@ -676,7 +646,7 @@ function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorPro
         <>
           {[-6, -3, 0, 3, 6].map((x) =>
             [-3, 0, 3].map((z) => (
-              <mesh key={`${x}-${z}`} geometry={partitionGeom} material={deskMat}
+              <mesh key={`${x}-${z}`} geometry={partitionGeomShared} material={deskMat}
                 position={[x, 0.5, z]} />
             ))
           )}
@@ -685,15 +655,13 @@ function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorPro
 
       {/* Server room special */}
       {isServer && (
-        <Room position={[10, roomH / 2, 7]} size={[4, roomH, 5]}
-          glowColor="#ffffff" emissiveIntensity={0} hasLight={!lowPowerMode} lightColor="#c8ccd0" lightIntensity={0.15} lowPowerMode={lowPowerMode} />
+        <Room position={[10, roomH / 2, 7]} size={[4, roomH, 5]} lowPowerMode={lowPowerMode} />
       )}
 
       {/* Lobby — open + taller ceiling feel */}
       {isLobby && (
         <>
-          <Room position={[0, roomH / 2, 0]} size={[8, roomH, 8]}
-            glowColor="#ffffff" emissiveIntensity={0} hasLight={!lowPowerMode} lightColor="#c8ccd0" lightIntensity={0.15} lowPowerMode={lowPowerMode} />
+          <Room position={[0, roomH / 2, 0]} size={[8, roomH, 8]} lowPowerMode={lowPowerMode} />
           {!lowPowerMode && <pointLight position={[0, roomH, 0]} color="#c8ccd0" intensity={0.2} distance={12} decay={2} />}
         </>
       )}
@@ -708,7 +676,7 @@ function FloorInterior({ floorIndex, isDimmed, isHighlighted }: FloorInteriorPro
       )}
     </group>
   );
-}
+});
 
 /* ─── Building Outline ───────────────────────────────────── */
 function BuildingOutline() {
@@ -964,17 +932,27 @@ function AutoAnomalyBadge() {
   return (
     <group position={[rec.position[0], rec.position[1] + FH * 2, rec.position[2]]}>
       <Html center distanceFactor={20} style={{ pointerEvents: 'none' }} zIndexRange={[100, 0]}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: '8px',
-          background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)',
-          borderRadius: '4px', padding: '8px 12px',
-          fontFamily: 'var(--font-sans), system-ui, sans-serif',
-          fontSize: '12px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase',
-          color: '#ef4444',
-        }}>
-          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 8px #ef4444', animation: 'breathe 1s ease-in-out infinite' }} />
-          NEW ANOMALY DETECTED
-        </div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.15)',
+            borderRadius: '6px', padding: '8px 14px',
+            fontFamily: 'var(--font-sans), system-ui, sans-serif',
+            fontSize: '11px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
+            color: '#ef4444',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          }}>
+            <motion.span
+              style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 8px rgba(239,68,68,0.4)' }}
+              animate={{ opacity: [1, 0.15, 1] }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            New Anomaly Detected
+          </motion.div>
       </Html>
     </group>
   );
@@ -990,6 +968,8 @@ export function FacilityModel() {
   const heroSequenceActive = useTelemetryStore(s => s.heroSequenceActive);
   const heroSequenceStep = useTelemetryStore(s => s.heroSequenceStep);
   const autoAnomalyActive = useTelemetryStore(s => s.autoAnomalyActive);
+  const massExitActive = useTelemetryStore(s => s.massExitActive);
+  const co2SpikeActive = useTelemetryStore(s => s.co2SpikeActive);
   const onboardingPhase = useTelemetryStore(s => s.onboardingPhase);
   const totalH = NF * FH;
   const showAlerts = !dimBuilding && !isOptimizing && !lowPowerMode;
@@ -1019,7 +999,7 @@ export function FacilityModel() {
       {/* Floor slabs */}
       {Array.from({ length: NF }).map((_, i) => (
         <group key={`slab-${i}`} visible={!dimBuilding || highlightFloor === i}>
-          <FloorSlab y={i * FH} />
+          <FloorSlab y={i * FH} lowPowerMode={lowPowerMode} />
         </group>
       ))}
 
@@ -1029,7 +1009,7 @@ export function FacilityModel() {
       ))}
 
       {/* Elevator shaft (central) */}
-      <ElevatorShaft />
+      <ElevatorShaft lowPowerMode={lowPowerMode} />
 
       {/* Elevators in the central core */}
       <Elevators count={lowPowerMode ? 1 : 4} />
@@ -1137,6 +1117,78 @@ export function FacilityModel() {
       {/* Auto Anomaly Alert Badge */}
       {autoAnomalyActive && <AutoAnomalyBadge />}
 
+      {/* Stress Test Badges */}
+      {massExitActive && (
+        <group position={[0, totalH + 6, 0]}>
+          <Html center distanceFactor={20} style={{ pointerEvents: 'none' }} zIndexRange={[100, 0]}>
+            <motion.div
+              initial={{ opacity: 0, y: -12, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '10px',
+                background: 'rgba(239, 68, 68, 0.08)',
+                border: '1px solid rgba(239, 68, 68, 0.15)',
+                borderRadius: '6px', padding: '10px 18px',
+                fontFamily: 'var(--font-sans), system-ui, sans-serif',
+                fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
+                color: '#ef4444',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+              }}
+            >
+              <motion.span
+                style={{
+                  width: '5px', height: '5px', borderRadius: '50%',
+                  background: '#ef4444', boxShadow: '0 0 10px rgba(239,68,68,0.5)',
+                  flexShrink: 0,
+                }}
+                animate={{ opacity: [1, 0.15, 1] }}
+                transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <span>Mass Evacuation</span>
+              <span style={{ opacity: 0.4, fontWeight: 400, marginLeft: '2px' }}>·</span>
+              <span style={{ fontWeight: 500, opacity: 0.7 }}>All Floors Clearing</span>
+            </motion.div>
+          </Html>
+        </group>
+      )}
+      {co2SpikeActive && (
+        <group position={[8, 11 * FH + FH * 2.5, 0]}>
+          <Html center distanceFactor={20} style={{ pointerEvents: 'none' }} zIndexRange={[100, 0]}>
+            <motion.div
+              initial={{ opacity: 0, y: -12, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '10px',
+                background: 'rgba(245, 158, 11, 0.08)',
+                border: '1px solid rgba(245, 158, 11, 0.15)',
+                borderRadius: '6px', padding: '10px 18px',
+                fontFamily: 'var(--font-sans), system-ui, sans-serif',
+                fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
+                color: '#f59e0b',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+              }}
+            >
+              <motion.span
+                style={{
+                  width: '5px', height: '5px', borderRadius: '50%',
+                  background: '#f59e0b', boxShadow: '0 0 10px rgba(245,158,11,0.5)',
+                  flexShrink: 0,
+                }}
+                animate={{ opacity: [1, 0.15, 1] }}
+                transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <span>CO₂ Critical</span>
+              <span style={{ opacity: 0.4, fontWeight: 400, marginLeft: '2px' }}>·</span>
+              <span style={{ fontWeight: 500, opacity: 0.7 }}>Conf Room B · 1,820 ppm</span>
+            </motion.div>
+          </Html>
+        </group>
+      )}
+
       {/* Selected Room Popup */}
       {selectedRoom && (
         <group position={selectedRoom.position}>
@@ -1144,7 +1196,7 @@ export function FacilityModel() {
             <div className="pointer-events-auto"
               style={{
                 background: 'rgba(11, 12, 14, 0.95)',
-                backdropFilter: 'blur(40px)',
+                backdropFilter: 'blur(20px)',
                 border: '1px solid rgba(255, 255, 255, 0.03)',
                 borderRadius: '4px',
                 padding: '16px',
@@ -1193,6 +1245,8 @@ export function FacilityModel() {
 /* ─── Ambient Data Particles ─────────────────────────────────── */
 function AmbientDataParticles({ count = 60, radius = 18, height = 45 }) {
   const meshRef = useRef<THREE.Points>(null);
+  const frameSkip = useRef(0);
+  const lowPowerMode = useTelemetryStore(s => s.lowPowerMode);
   const { geom, offsets, speeds } = useMemo(() => {
     const pos = new Float32Array(count * 3);
     const offs = new Float32Array(count);
@@ -1212,7 +1266,10 @@ function AmbientDataParticles({ count = 60, radius = 18, height = 45 }) {
   }, [count, radius, height]);
 
   useFrame(({ clock }) => {
-    if (!meshRef.current) return;
+    if (lowPowerMode || !meshRef.current) return;
+    const skipRate = 4;
+    frameSkip.current = (frameSkip.current + 1) % skipRate;
+    if (frameSkip.current !== 0) return;
     const t = clock.elapsedTime;
     const positions = meshRef.current.geometry.attributes.position;
     const array = positions.array as Float32Array;

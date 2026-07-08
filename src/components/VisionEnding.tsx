@@ -12,7 +12,7 @@ const BUILDING_STATUSES = [
 ];
 
 export function VisionEnding() {
-  const { showVisionEnding } = useTelemetryStore();
+  const showVisionEnding = useTelemetryStore(s => s.showVisionEnding);
   const [phase, setPhase] = useState<'intro' | 'status' | 'zoom' | 'vision'>('intro');
 
   useEffect(() => {
